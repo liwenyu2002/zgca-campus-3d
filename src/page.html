@@ -43,9 +43,19 @@
 <aside id="chart" class="panel glass" aria-label="找地点和园区地图" hidden><h2>找地点 <small id="count" role="status"></small></h2>
 <input id="query" type="search" placeholder="搜索楼号、场馆或店名" aria-label="搜索地点" aria-controls="results" enterkeyhint="go" autocomplete="off" />
 <div id="results"></div>
-<h2>园区示意 <small id="mapHelp">点绿圈看全景，点空地移动</small></h2>
+<h2>园区示意 <small id="mapHelp">楼号直达 · 点空地步行</small><button id="mapZoom" aria-controls="planViewport" aria-pressed="false">放大</button></h2>
 <div id="layers" class="segments" role="group" aria-label="地图楼层"><button>全园</button><button>学院 B1</button><button>公寓 B1</button><button>C 区连廊</button><button>D5 中庭</button><button>大悦城</button></div>
-<canvas id="plan" width="1220" height="720" aria-label="园区示意图" aria-describedby="mapHelp"></canvas></aside>
+<div id="planFrame">
+ <div id="planViewport" tabindex="-1"><div id="planSheet">
+ <canvas id="plan" width="1220" height="720" aria-label="园区示意图" aria-describedby="mapHelp"></canvas>
+ <div id="mapPins" role="group" aria-label="楼号与全景"></div>
+ <div id="mapLegend"><span>当前位置</span><span>全景数量</span><span>空中连廊</span></div>
+ </div></div>
+ <section id="mapChoices" aria-labelledby="mapTitle" hidden>
+  <div><strong id="mapTitle"></strong><button id="mapBack">返回地图</button></div>
+  <div id="mapViews"></div>
+ </section>
+</div></aside>
 <div id="position" class="glass"><i></i><span id="where"></span><span id="level"></span><button id="renderMode" hidden></button></div>
 <div id="notice" class="glass" role="status"></div>
 <div id="stick" class="mobile"><i></i></div>

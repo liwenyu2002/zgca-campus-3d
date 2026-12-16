@@ -1,4 +1,5 @@
 import {onRoad} from './streetGrid.js'
+import {canalAxis} from './canalPlan.js'
 import {at,section,span,slab,face,box,poly,pole,beam,tau,tint,obstacles,to} from './geometry.js'
 import {tree,bench,shade} from './garden.js'
 
@@ -123,17 +124,16 @@ function farms(){
 }
 function canal(){
  section('West · canal')
- const axis=[[-1130,-395],[-788,-370],[-640,-357],[-486,-336],[-358,-318],[-223,-301],[-61,-287],[54,-284],[219,-288],[392,-298],[593,-310],[822,-316],[1160,-339]]
- ribbon(axis,-19.7,19.7,.036,'91a173','lawn')
- ribbon(axis,-11.3,11.3,.089,'687c55','lawn')
- ribbon(axis,-7.9,7.9,.118,'475d4d')
- ribbon(axis,-6.9,6.9,.136,'466f71')
- ribbon(axis,-3.6,5.1,.143,'507979')
+ ribbon(canalAxis,-19.7,19.7,.036,'91a173','lawn')
+ ribbon(canalAxis,-11.3,11.3,.089,'687c55','lawn')
+ ribbon(canalAxis,-7.9,7.9,.118,'475d4d')
+ ribbon(canalAxis,-6.9,6.9,.136,'466f71')
+ ribbon(canalAxis,-3.6,5.1,.143,'507979')
  for(const s of [-1,1]){
-  ribbon(axis,s*15.3-1.6,s*15.3+1.6,.107,s===1?'c0baac':'aea997','pave')
-  ribbon(axis,s*7.9-.42,s*7.9+.42,.15,'7c8552','lawn')
+  ribbon(canalAxis,s*15.3-1.6,s*15.3+1.6,.107,s===1?'c0baac':'aea997','pave')
+  ribbon(canalAxis,s*7.9-.42,s*7.9+.42,.15,'7c8552','lawn')
  }
- axis.slice(1).forEach((b,i)=>span(axis[i],b,L=>{
+ canalAxis.slice(1).forEach((b,i)=>span(canalAxis[i],b,L=>{
   for(let x=-L*.5+3;x<L*.5-4;x+=2+rand()*4){
    slab(x,.173,rand()*10-5,1.2+rand()*4,.11+rand()*.38,choose(['71928a','517878','739592','426b6b']))
   }

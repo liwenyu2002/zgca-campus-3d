@@ -1,14 +1,10 @@
+import {createOverview} from './overview.js'
+import {buildingViews,toGround} from './mapLayout.js'
 import {prepareViewer} from './viewerGeometry.js'
-import {avenues} from './streetGrid.js'
-import {joyVoid} from './joyPlan.js'
-import {dVoids} from './dPlan.js'
 import {floorPlan} from './directory.js'
 import {escalator} from './grandStair.js'
 import {bakeCourts} from './indirect.js'
 import {places} from './places.js'
-import {roads} from './approach.js'
-import {voids} from './courtPlan.js'
-import {northVoid} from './lowerNorth.js'
 import {ground,hit} from './walking.js'
 import * as pano from './panorama.js'
 import {surfacesReady,region,preparePlaza} from './light.js'
@@ -17,9 +13,9 @@ import * as T from 'three'
 import {district} from './context.js'
 import {draw} from './post.js'
 import {cam,renderer,scene,materials,light,small} from './light.js'
-import {finish,model,V,footprints,paths,PI,tau} from './geometry.js'
+import {finish,model,V,footprints,PI} from './geometry.js'
 import {campus,wind} from './site.js'
-import {promenade,deckView} from './highline.js'
+import {deckView} from './highline.js'
 import {leafMap} from './garden.js'
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const icons={
@@ -74,7 +70,7 @@ const spots=[
 const ids=names=>names.split(' ').map(id=>spots.findIndex(spot=>spot[2]===id)).filter(i=>i>=0)
 const groups=[
  ids('park dwalk skywalk mallwalk stores entry d5hall hall5301 c2 d3 joy flags bridge square court courtplan shops northplan tea lift ride'),
- ids('entry c52 tea lift teaplan liftfront teacorner teastairs backstair tearoom grand quanhui ride landing courtplan courtsteps vista northplan northside pingpong bars terrace skywalk threshold mallwalk aerial flags square bridge court shops c5 galbot galbot9 east circle hall5301 c7 assembly lecture studio c8 lounge posters meetup avenue field pitch sign c1 c2 c3'),
+ ids('entry c52 tea lift teaplan liftfront teacorner teastairs backstair tearoom grand quanhui ride landing courtplan courtsteps vista northplan northside pingpong bars terrace skywalk threshold mallwalk aerial flags square bridge court shops c5 galbot galbot9 east circle hall5301 c6 c7 assembly lecture studio c8 lounge posters meetup avenue field pitch sign c1 c2 c3'),
  ids('d5 d5hall d5stage d5gate d5water d5aisi d5court dwalk dair d1 d2 dglass d3 d3hall d3stage d4 d6 d7 d8 d9'),
  ids('stores mallwalk fork joy joycourt joystair joyupper sushiro bikes kkv southeast lawn ne sw red annex joyair'),
  ids('court courtplan courtsteps vista bridge dining library police harbor tims shops northplan northside terrace pool gym fitness salon printshop binghun d5stage d5court joycourt')
@@ -164,12 +160,14 @@ function framedFov(id,base){
  if(!width||cam.aspect>=1)return aspectFov(base)
  return Math.max(aspectFov(base),Math.min(121,2*Math.atan(width/cam.aspect)*180/PI))
 }
+// Detail views such as the small skywalk plaque use a longer lens.
+const minimumFov=()=>Math.min(29,spots[selected]?.[5]??29)
 function dimensions(){
  const spot=!running&&spots[selected]
  const before=spot&&framedFov(spot[2],spot[5])
  cam.aspect=innerWidth/innerHeight
  if(spot&&started&&before!==framedFov(spot[2],spot[5])){
-  targetFov=cam.fov=clamp(targetFov+framedFov(spot[2],spot[5])-before,29,123)
+  targetFov=cam.fov=clamp(targetFov+framedFov(spot[2],spot[5])-before,minimumFov(),123)
  }
  cam.updateProjectionMatrix()
  const ratio=mode===1?Math.min(1,1200/innerWidth):mode===2?Math.min(devicePixelRatio,2,2750/innerWidth):Math.min(small?1.6:1.55,devicePixelRatio,2100/innerWidth)*adaptive
@@ -233,7 +231,7 @@ function look(x,y){
 function zoom(d){
  if(running)return
  if(orbit){orbit.r=clamp(orbit.r*Math.exp(d*.0011),orbit.min,780);orbitCam()}
- else targetFov=clamp(targetFov+d*.036,29,cam.aspect<1?123:99)
+ else targetFov=clamp(targetFov+d*.036,minimumFov(),cam.aspect<1?123:99)
  dirty=true;moveStamp=performance.now()
 }
 function allowed(x,z){
@@ -291,6 +289,7 @@ function move(dt){
  else pos.y=Math.max(y,pos.y)
 }
 function closePanels(){
+ overview.reset()
  for(let k of ['lightPanel','prefs','chart'])$(k).hidden=true
  for(let k of ['sun','settings','locate'])$(k).classList.remove('on')
 }
@@ -337,6 +336,8 @@ window.addEventListener('resize',dimensions)
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.target===query||e.isComposing)return
  let k=e.key.toLowerCase()
+ if(k==='escape'&&overview.dismiss())return
+ if($('chart').contains(e.target)&&(k===' '||k==='enter'||k.startsWith('arrow')))return
  if(e.target===seek&&k.startsWith('arrow'))return
  if(k===' '||k.startsWith('arrow'))e.preventDefault()
  if(k==='escape'){endTour();hud(true);return}
@@ -383,7 +384,6 @@ for(let id of ['up','down']){
  let b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);ascend=id==='up'?1:-1}
  b.onlostpointercapture=()=>ascend=0
 }
-const scale=1.1,mx=x=>608+x*scale,mz=z=>358+z*scale
 function inside(poly,x,z){
  let result=false
  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -392,7 +392,7 @@ function inside(poly,x,z){
  }
  return result
 }
-const listed=spots.flatMap((s,i)=>window.pictures[s[2]]?[i]:[])
+const overview=createOverview(spots,jump,pos)
 let floor=0,pickRoom
 const localResults=[
  [],
@@ -405,9 +405,10 @@ const localResults=[
 const query=$('query'),results=$('results')
 const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[^a-z0-9一-龥]/g,'')
 function search(){
- const value=normalize(query.value)
+ const value=normalize(query.value),building=buildingViews.get(value)
  const order=[...new Set([...(value?[]:localResults[floor]),...groups[4],...groups[1],...groups[2],...groups[3],...groups[0]])]
  const rank=([name,,id,,,,note='',aliases=''])=>{
+  if(id===building)return -1
   if(!value||normalize(name).includes(value)||id===value)return 0
   if(normalize(aliases).includes(value))return 1
   return normalize(note).includes(value)?2:3
@@ -438,117 +439,38 @@ search()
 function layer(n){
  const changed=floor!==n
  floor=n
+ overview.setVisible(n===0)
  if(changed&&!query.value)search()
  for(const [i,b] of [...$('layers').children].entries()){
   b.classList.toggle('active',i===n)
   b.setAttribute('aria-pressed',String(i===n))
  }
- $('mapHelp').textContent=['点绿圈看全景，点空地移动','点名称进入 · 图书馆楼层估测','点名称进入 · 铺位估测','点名称查看 · 虚线为桥下','点名称查看 · 虚线为上层跨桥','虚线为上层连廊 · 位置估测'][n]
+ $('mapHelp').textContent=['楼号直达 · 点空地步行','点名称进入 · 图书馆楼层估测','点名称进入 · 铺位估测','点名称查看 · 虚线为桥下','点名称查看 · 虚线为上层跨桥','虚线为上层连廊 · 位置估测'][n]
  map()
 }
 ;[...$('layers').children].forEach((b,i)=>b.onclick=()=>{
  layer(i)
- $('plan').scrollIntoView({block:'nearest'})
+ $('planFrame').scrollIntoView({block:'nearest'})
 })
-const mapBuildings=[
- ['C1',219,-86,'c1'],['C2',142,-116,'c2'],['C3',146,-24,'c3'],
- ['C4',84,15,'tea'],['C5',40,-21,'c5'],['C6',61,-64.2,'quanhui'],
- ['C7',25,-92,'c7'],['C8',-46,-88,'c8'],['C9',-40,-21,'c52'],
- ['D1',-211,-38,'d1'],['D2',-224,-116,'d2'],['D3',-307,-186,'d3'],
- ['D4',-369,-173,'d4'],['D5',-312,-100,'d5'],['D6',-278,-21,'d6'],
- ['D7',-345,-5,'d7'],['D8',-390,-76,'d8'],['D9',-428,-126,'d9']
-]
 function map(){
- const c=$('plan').getContext('2d')
+ const c=$('plan').getContext('2d'),id=spots[selected]?.[2]
+ if(!floor){overview.draw(c,id,yaw);return}
  c.shadowBlur=0;c.fillStyle='#203548';c.fillRect(0,0,1220,720)
  c.strokeStyle='#9dcecf28';c.lineWidth=2
  for(let i=0;i<1220;i+=55){c.beginPath();c.moveTo(i,0);c.lineTo(i,720);c.moveTo(0,i);c.lineTo(1220,i);c.stroke()}
  c.lineCap='round';c.lineJoin='round'
- if(floor){pickRoom=floorPlan(c,floor,pos,yaw,spots[selected]?.[2]);return}
- // Hongfengqu (宏丰渠) canal ribbon along the West flank of Zone D & Zone C.
- c.beginPath()
- for(let [x,z] of [[-520,-282],[-310,-268],[-135,-236],[-45,-222],[45,-214],[130,-208],[295,-190]])c.lineTo(mx(x),mz(z))
- c.lineWidth=14;c.strokeStyle='#274e5c';c.stroke()
- c.lineWidth=7;c.strokeStyle='#3f7989';c.stroke()
- for(let line of [...avenues.map(run=>run.route), ...roads]){
-  c.beginPath();for(let [x,z] of line)c.lineTo(mx(x),mz(z))
-  c.lineWidth=11;c.strokeStyle='#3d5567';c.stroke()
- }
- c.fillStyle='#152937'
- for(const region of [...voids,northVoid,...dVoids,joyVoid]){
-  c.beginPath();for(let [x,z] of region)c.lineTo(mx(x),mz(z));c.closePath();c.fill()
- }
- for(let pts of footprints){
-  const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=pts.reduce((s,p)=>s+p[1],0)/pts.length
-  const offCampus=(cz>68&&cx<235)||cx<-520
-  c.beginPath();for(let [x,z] of pts)c.lineTo(mx(x),mz(z))
-  c.closePath();c.fillStyle=offCampus?'#3a5366':'#89aec0';c.fill()
-  if(!offCampus){c.strokeStyle='#b6dae855';c.lineWidth=1.4;c.stroke()}
- }
- for(let p of paths){
-  c.save();c.translate(mx(p.x),mz(p.z));c.rotate(Math.atan2(p.s,p.c));c.fillStyle=p.y>0?'#e1af74':'#a1cec0';c.fillRect(-p.w*scale,-p.d*scale,p.w*2*scale,p.d*2*scale);c.restore()
- }
- c.beginPath()
- for(const {p:[x,z]} of promenade[0].rows)c.lineTo(mx(x),mz(z))
- const [[endX,,endZ]]=deckView(1)
- c.lineTo(mx(endX),mz(endZ))
- c.lineWidth=12;c.strokeStyle='#a46932';c.stroke()
- c.lineWidth=7;c.strokeStyle='#ffcb84';c.stroke()
- for(let i of listed){
-  let [x,,z]=spots[i][3]
-  c.fillStyle=i===selected?'#d1ffa8':'#213947';c.strokeStyle='#c6ffc4';c.lineWidth=2.6
-  c.beginPath();c.arc(mx(x),mz(z),8,0,tau);c.fill();c.stroke()
- }
- // Crisp pill badges for all 18 campus buildings (C1–C9 & D1–D9).
- c.textAlign='center';c.textBaseline='middle';c.font='700 20px system-ui'
- const activeId=spots[selected]?.[2]
- for(const [labelText,bx,bz,spotId] of mapBuildings){
-  const px=mx(bx),pz=mz(bz),isOn=activeId===spotId
-  const pw=labelText.length>2?27:21,ph=13
-  c.fillStyle=isOn?'#baf4cc':'#0e2333e8'
-  c.strokeStyle=isOn?'#ffffff':'#8cc4dad0';c.lineWidth=1.8
-  c.beginPath();c.roundRect(px-pw,pz-ph,pw*2,ph*2,8);c.fill();c.stroke()
-  c.fillStyle=isOn?'#102c3a':'#f6fbff'
-  c.fillText(labelText,px,pz+1)
- }
- // District & landmark headers in warm gold.
- c.shadowColor='#0c1b29';c.shadowBlur=6;c.font='700 28px system-ui';c.fillStyle='#f7d8a6'
- for(const [s,x,z] of [['D 区 · 19号院',-318,-256],['C 区 · 17号院',78,-192],['海淀大悦城',366,128]]){
-  c.fillText(s,mx(x),mz(z))
- }
- c.font='600 20px system-ui';c.fillStyle='#86c4d4'
- c.fillText('宏丰渠',mx(-38),mz(-222))
- c.fillStyle='#9db8c9'
- c.fillText('大牛房二环路',mx(-85),mz(69))
- c.shadowBlur=0
- // Top-right North Compass Rose.
- c.save();c.translate(1156,56)
- c.fillStyle='#102434dc';c.strokeStyle='#7eb0c488';c.lineWidth=2
- c.beginPath();c.arc(0,0,32,0,tau);c.fill();c.stroke()
- c.save();c.rotate(Math.atan2(-.34,.94)+PI/2)
- c.fillStyle='#f06449';c.beginPath();c.moveTo(0,-22);c.lineTo(6,0);c.lineTo(-6,0);c.closePath();c.fill()
- c.fillStyle='#9ec0d0';c.beginPath();c.moveTo(0,18);c.lineTo(5,0);c.lineTo(-5,0);c.closePath();c.fill()
- c.restore()
- c.font='800 16px system-ui';c.fillStyle='#fff4e2';c.fillText('N',21,-14)
- c.restore();c.textBaseline='alphabetic'
- c.save();c.translate(clamp(mx(pos.x),12,1208),clamp(mz(pos.z),12,708));c.rotate(-yaw)
- c.fillStyle='#c6ffc461';c.beginPath();c.moveTo(0,0);c.lineTo(-27,-47);c.lineTo(27,-47);c.closePath();c.fill()
- c.fillStyle='#b6ffac';c.beginPath();c.arc(0,0,8,0,tau);c.fill();c.restore()
+ pickRoom=floorPlan(c,floor,pos,yaw,id)
 }
 $('plan').onclick=e=>{
- let r=e.currentTarget.getBoundingClientRect(),x=((e.clientX-r.x)*1220/r.width-608)/scale,z=((e.clientY-r.y)*720/r.height-358)/scale
+ const r=e.currentTarget.getBoundingClientRect()
+ const px=(e.clientX-r.x)*1220/r.width,py=(e.clientY-r.y)*720/r.height
  if(floor){
-  const id=pickRoom(mx(x),mz(z))
+  const id=pickRoom(px,py)
   const index=spots.findIndex(s=>s[2]===id)
   if(index>=0)jump(index)
   return
  }
- let closest=-1,min=small?32:18
- for(let i of listed){
-  const [u,,v]=spots[i][3],d=Math.hypot(x-u,z-v)
-  if(d<min){closest=i;min=d}
- }
- if(closest>=0){jump(closest);return}
+ const [x,z]=toGround(px,py)
  if(x < -545||x>552||z < -330||z>305||hit(x,z,1.7)||footprints.some(poly=>inside(poly,x,z))){msg('请选择楼外空地');return}
  endTour();free();orbit=null;active(-1)
  fade(()=>{pos.set(x,ground(x,z)+1.7,z);pitch=.035;walking=true;dirty=true});closePanels()
@@ -714,7 +636,7 @@ async function start(){
  animations=prepareViewer(model,renderer.getContext())
  tabs(1)
  function navigate(animate){
-  const hash=location.hash==='#c9'?'c52':location.hash.slice(1)
+  const key=location.hash.slice(1).toLowerCase(),hash=buildingViews.get(key)||key
   if(hash==='skyroute'||hash==='c5route')startTour(true,hash==='c5route'?.726:0)
   else jump(Math.max(0,spots.findIndex(p=>p[2]===hash)),animate)
  }
