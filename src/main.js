@@ -450,13 +450,26 @@ function layer(n){
  layer(i)
  $('plan').scrollIntoView({block:'nearest'})
 })
+const mapBuildings=[
+ ['C1',219,-86,'c1'],['C2',142,-116,'c2'],['C3',146,-24,'c3'],
+ ['C4',84,15,'tea'],['C5',40,-21,'c5'],['C6',61,-64.2,'quanhui'],
+ ['C7',25,-92,'c7'],['C8',-46,-88,'c8'],['C9',-40,-21,'c52'],
+ ['D1',-211,-38,'d1'],['D2',-224,-116,'d2'],['D3',-307,-186,'d3'],
+ ['D4',-369,-173,'d4'],['D5',-312,-100,'d5'],['D6',-278,-21,'d6'],
+ ['D7',-345,-5,'d7'],['D8',-390,-76,'d8'],['D9',-428,-126,'d9']
+]
 function map(){
  const c=$('plan').getContext('2d')
  c.shadowBlur=0;c.fillStyle='#203548';c.fillRect(0,0,1220,720)
- c.strokeStyle='#9dcecf30';c.lineWidth=2
+ c.strokeStyle='#9dcecf28';c.lineWidth=2
  for(let i=0;i<1220;i+=55){c.beginPath();c.moveTo(i,0);c.lineTo(i,720);c.moveTo(0,i);c.lineTo(1220,i);c.stroke()}
  c.lineCap='round';c.lineJoin='round'
  if(floor){pickRoom=floorPlan(c,floor,pos,yaw,spots[selected]?.[2]);return}
+ // Hongfengqu (宏丰渠) canal ribbon along the West flank of Zone D & Zone C.
+ c.beginPath()
+ for(let [x,z] of [[-520,-282],[-310,-268],[-135,-236],[-45,-222],[45,-214],[130,-208],[295,-190]])c.lineTo(mx(x),mz(z))
+ c.lineWidth=14;c.strokeStyle='#274e5c';c.stroke()
+ c.lineWidth=7;c.strokeStyle='#3f7989';c.stroke()
  for(let line of [...avenues.map(run=>run.route), ...roads]){
   c.beginPath();for(let [x,z] of line)c.lineTo(mx(x),mz(z))
   c.lineWidth=11;c.strokeStyle='#3d5567';c.stroke()
@@ -466,8 +479,11 @@ function map(){
   c.beginPath();for(let [x,z] of region)c.lineTo(mx(x),mz(z));c.closePath();c.fill()
  }
  for(let pts of footprints){
+  const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=pts.reduce((s,p)=>s+p[1],0)/pts.length
+  const offCampus=(cz>68&&cx<235)||cx<-520
   c.beginPath();for(let [x,z] of pts)c.lineTo(mx(x),mz(z))
-  c.closePath();c.fillStyle='#87a9b8';c.fill()
+  c.closePath();c.fillStyle=offCampus?'#3a5366':'#89aec0';c.fill()
+  if(!offCampus){c.strokeStyle='#b6dae855';c.lineWidth=1.4;c.stroke()}
  }
  for(let p of paths){
   c.save();c.translate(mx(p.x),mz(p.z));c.rotate(Math.atan2(p.s,p.c));c.fillStyle=p.y>0?'#e1af74':'#a1cec0';c.fillRect(-p.w*scale,-p.d*scale,p.w*2*scale,p.d*2*scale);c.restore()
@@ -478,15 +494,43 @@ function map(){
  c.lineTo(mx(endX),mz(endZ))
  c.lineWidth=12;c.strokeStyle='#a46932';c.stroke()
  c.lineWidth=7;c.strokeStyle='#ffcb84';c.stroke()
- c.font='bold 32px system-ui';c.shadowColor='#0e1e2e';c.shadowBlur=5;c.textAlign='center'
- for(let [s,x,z] of [['C5',1,54],['C 区',74,-176],['C1–C3',169,-23],['D 区',-313,-226],['D5',-355,-31],['D3',-298,-166],['D9',-439,-86],['大悦城',354,126]]){
-  c.fillStyle='#fff';c.fillText(s,mx(x),mz(z))
- }
  for(let i of listed){
   let [x,,z]=spots[i][3]
-  c.fillStyle=i===selected?'#d1ffa8':'#213947';c.strokeStyle='#c6ffc4';c.lineWidth=3
-  c.beginPath();c.arc(mx(x),mz(z),9,0,tau);c.fill();c.stroke()
+  c.fillStyle=i===selected?'#d1ffa8':'#213947';c.strokeStyle='#c6ffc4';c.lineWidth=2.6
+  c.beginPath();c.arc(mx(x),mz(z),8,0,tau);c.fill();c.stroke()
  }
+ // Crisp pill badges for all 18 campus buildings (C1–C9 & D1–D9).
+ c.textAlign='center';c.textBaseline='middle';c.font='700 20px system-ui'
+ const activeId=spots[selected]?.[2]
+ for(const [labelText,bx,bz,spotId] of mapBuildings){
+  const px=mx(bx),pz=mz(bz),isOn=activeId===spotId
+  const pw=labelText.length>2?27:21,ph=13
+  c.fillStyle=isOn?'#baf4cc':'#0e2333e8'
+  c.strokeStyle=isOn?'#ffffff':'#8cc4dad0';c.lineWidth=1.8
+  c.beginPath();c.roundRect(px-pw,pz-ph,pw*2,ph*2,8);c.fill();c.stroke()
+  c.fillStyle=isOn?'#102c3a':'#f6fbff'
+  c.fillText(labelText,px,pz+1)
+ }
+ // District & landmark headers in warm gold.
+ c.shadowColor='#0c1b29';c.shadowBlur=6;c.font='700 28px system-ui';c.fillStyle='#f7d8a6'
+ for(const [s,x,z] of [['D 区 · 19号院',-318,-256],['C 区 · 17号院',78,-192],['海淀大悦城',366,128]]){
+  c.fillText(s,mx(x),mz(z))
+ }
+ c.font='600 20px system-ui';c.fillStyle='#86c4d4'
+ c.fillText('宏丰渠',mx(-38),mz(-222))
+ c.fillStyle='#9db8c9'
+ c.fillText('大牛房二环路',mx(-85),mz(69))
+ c.shadowBlur=0
+ // Top-right North Compass Rose.
+ c.save();c.translate(1156,56)
+ c.fillStyle='#102434dc';c.strokeStyle='#7eb0c488';c.lineWidth=2
+ c.beginPath();c.arc(0,0,32,0,tau);c.fill();c.stroke()
+ c.save();c.rotate(Math.atan2(-.34,.94)+PI/2)
+ c.fillStyle='#f06449';c.beginPath();c.moveTo(0,-22);c.lineTo(6,0);c.lineTo(-6,0);c.closePath();c.fill()
+ c.fillStyle='#9ec0d0';c.beginPath();c.moveTo(0,18);c.lineTo(5,0);c.lineTo(-5,0);c.closePath();c.fill()
+ c.restore()
+ c.font='800 16px system-ui';c.fillStyle='#fff4e2';c.fillText('N',21,-14)
+ c.restore();c.textBaseline='alphabetic'
  c.save();c.translate(clamp(mx(pos.x),12,1208),clamp(mz(pos.z),12,708));c.rotate(-yaw)
  c.fillStyle='#c6ffc461';c.beginPath();c.moveTo(0,0);c.lineTo(-27,-47);c.lineTo(27,-47);c.closePath();c.fill()
  c.fillStyle='#b6ffac';c.beginPath();c.arc(0,0,8,0,tau);c.fill();c.restore()

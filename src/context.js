@@ -50,6 +50,52 @@ export function district(){
  slab(23,.013,-140,479,51,'bfd29e','lawn',8)
  slab(12,.012,45,407,35,'c3cc9f','lawn',8)
  slab(-128,.01,-41,62,151,'c0ce9a','lawn',8)
+ // Zone C North-East linear greenbelt park (circular lawn clearings & curving granite footpaths).
+ for(const [cx,cz,r] of [[206,-9,8.4],[234,-39,7.8]]){
+  at(cx,cz,0,()=>{
+   pole(0,.02,0,r+1.65,.018,'6b6a66',48)
+   pole(0,.024,0,r+.38,.018,'dcd7cd',48)
+   pole(0,.028,0,r,.018,'7ea255',48,r,'lawn')
+   for(let j=0;j<10;j++){
+    const a=j*tau/10
+    if(Math.sin(a)>.15&&Math.sin(a)<.88)continue
+    const tr=r+2.8+(j%2)*1.5
+    tree(Math.cos(a)*tr,Math.sin(a)*tr,6.0+rnd()*3.0,.025,j%4===0?1:0,0)
+   }
+   for(const a of [-.7,.9])at(Math.cos(a)*(r+.85),Math.sin(a)*(r+.85),a+PI/2,()=>bench(0,0,.03))
+  })
+ }
+ for(const pts of [
+  [[166,38],[184,20],[194,8],[206,-9],[220,-24],[234,-39],[252,-60],[261,-96]],
+  [[174,34],[198,14],[216,-4],[242,-32],[258,-52]]
+ ]){
+  for(let i=1;i<pts.length;i++)span(pts[i-1],pts[i],w=>{
+   slab(0,.032,0,w+.35,2.5,'6f6e6b','pave',3.8)
+   for(const s of [-1,1])slab(0,.033,s*1.18,w+.2,.13,'b9b5ac')
+  })
+ }
+ // Zone C West woodland circular garden plaza & winding stone paths.
+ at(62.5,-144.5,0,()=>{
+  pole(0,.022,0,8.8,.018,'d4cfc6',48,8.8,'pave')
+  pole(0,.026,0,5.2,.022,'9a968e',48)
+  pole(0,.03,0,4.5,.14,'8e5236',40)
+  pole(0,.035,0,4.25,.15,'678843',40,4.25,'lawn')
+  tree(0,0,7.2,.18,1,0)
+  for(let j=0;j<8;j++){
+   const a=j*tau/8
+   shrub(Math.cos(a)*2.7,Math.sin(a)*2.7,1.15,.18,j%2?'7fa046':'62823a')
+  }
+  block(0,0,5.2,5.2,1.2,0,false)
+ })
+ for(const pts of [
+  [[13,-114],[26,-129],[45,-136],[62.5,-144.5],[59.5,-132.2]],
+  [[62.5,-144.5],[40,-152],[4,-158],[-22,-156]],
+  [[62.5,-144.5],[74,-156],[94,-163],[115,-168]]
+ ]){
+  for(let i=1;i<pts.length;i++)span(pts[i-1],pts[i],w=>{
+   slab(0,.031,0,w+.3,2.7,'cfc9be','pave',4.0)
+  })
+ }
  for(let i=-5;i<=5;i++){
   for(let z of [-126,32,58]){
    let x=i*17+3

@@ -190,10 +190,11 @@ function mainFront(w,side,rear=false,short=false,building=side){
   if(!link||u<link[0]||u>link[1])box(u,8.93,1.036,.019,.67,.014,'ab9583')
  }
  if(!short&&!rear){
-  letters(side*(w/2-1.62),17.0,.93,2.57,1.6,building===1?'C5':'C9')
-  if(building===1)label(side*(w/2-.8),9.98,.68,1.26,.58,(c,W,H)=>{
+  const num=building===1?'5':'9'
+  letters(side*(w/2-1.62),17.0,.93,2.57,1.6,'C'+num)
+  label(side*(w/2-.8),9.98,.68,1.26,.58,(c,W,H)=>{
     c.fillStyle='#172c6e';c.fillRect(0,0,W,H);c.fillStyle='white';c.fillRect(W*.69,0,W*.31,H)
-    text(c,'大牛房二环路',W*.34,55,43,'white');text(c,'17 号 院',W*.34,159,92,'white');text(c,'5',W*.84,H*.51,170,'#c3392e')
+    text(c,'大牛房二环路',W*.34,55,43,'white');text(c,'17 号 院',W*.34,159,92,'white');text(c,num,W*.84,H*.51,170,'#c3392e')
   },512,232)
  }
 }
